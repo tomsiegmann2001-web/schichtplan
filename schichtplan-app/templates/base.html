@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schichtplan – Schleunung</title>
+<style>
+  :root {
+    --versand: #00B050;
+    --zwischen: #4472C4;
+    --papier: #ED7D31;
+    --fahrer: #E00000;
+    --spedition: #1F1F1F;
+    --bg: #F5F6FA;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #1A202C;
+    --muted: #718096;
+    --primary: #2E75B6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+
+  /* NAV */
+  nav { background: #1A202C; color: white; display: flex; align-items: center; padding: 0 20px; height: 52px; gap: 24px; }
+  nav .brand { font-weight: bold; font-size: 15px; letter-spacing: .5px; }
+  nav a { color: #CBD5E0; text-decoration: none; font-size: 13px; padding: 6px 10px; border-radius: 6px; transition: background .15s; }
+  nav a:hover, nav a.active { background: #2D3748; color: white; }
+  nav .spacer { flex: 1; }
+
+  /* LAYOUT */
+  .container { max-width: 1100px; margin: 0 auto; padding: 20px 16px; }
+  .card { background: var(--card); border-radius: 10px; border: 1px solid var(--border); padding: 20px; margin-bottom: 16px; }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 7px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; transition: opacity .15s; }
+  .btn:hover { opacity: .85; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-success { background: #38A169; color: white; }
+  .btn-danger  { background: #E53E3E; color: white; }
+  .btn-ghost   { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+  /* FORMS */
+  .form-group { margin-bottom: 14px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .4px; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 13px; background: white; }
+  input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+  /* FLASH */
+  .flash { padding: 10px 14px; border-radius: 7px; margin-bottom: 14px; font-size: 13px; }
+  .flash-success { background: #C6F6D5; color: #22543D; }
+
+  /* PAGE TITLE */
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .page-title { font-size: 20px; font-weight: 700; color: var(--text); }
+</style>
+{% block extra_style %}{% endblock %}
+</head>
+<body>
+<nav>
+  <span class="brand">⏱ Schichtplan</span>
+  <a href="{{ url_for('index') }}" {% if request.endpoint == 'schichtplan' %}class="active"{% endif %}>Schichtplan</a>
+  <a href="{{ url_for('abwesenheiten') }}" {% if request.endpoint == 'abwesenheiten' %}class="active"{% endif %}>Abwesenheiten</a>
+  <a href="{{ url_for('mitarbeiter') }}" {% if request.endpoint == 'mitarbeiter' %}class="active"{% endif %}>Mitarbeiter</a>
+  <span class="spacer"></span>
+  <span style="color:#718096;font-size:12px;">Schleunung – Lager</span>
+</nav>
+<div class="container">
+  {% block content %}{% endblock %}
+</div>
+</body>
+</html>

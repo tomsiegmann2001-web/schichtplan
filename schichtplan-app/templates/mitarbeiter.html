@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block extra_style %}
+<style>
+  .ma-table { width:100%; border-collapse:collapse; }
+  .ma-table th { background:#EBF3FB; font-size:11px; font-weight:700; padding:8px 12px; text-align:left; border-bottom:2px solid var(--border); }
+  .ma-table td { padding:8px 12px; border-bottom:1px solid var(--border); font-size:12px; }
+  .ma-table tr:last-child td { border:none; }
+  .dept-badge { padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; color:white; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Mitarbeiter</div>
+</div>
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="ma-table">
+    <thead>
+      <tr><th>#</th><th>Name</th><th>Bereich</th><th>Standard / Rhythmus</th></tr>
+    </thead>
+    <tbody>
+      {% for m in mitarbeiter %}
+      {% set colors = {'Versand':'#00B050','Zwischenlager':'#4472C4','Papierlager':'#ED7D31','Fahrer':'#E00000','Spedition/Versand':'#1F1F1F'} %}
+      <tr>
+        <td style="color:var(--muted);">{{ m.sort_order }}</td>
+        <td style="font-weight:600;">{{ m.name }}</td>
+        <td><span class="dept-badge" style="background:{{ colors.get(m.bereich,'#718096') }};">{{ m.bereich }}</span></td>
+        <td>
+          {% if m.standard == 'Rhythmus' %}
+            <span style="color:var(--primary);">Rhythmus</span>
+            <span style="color:var(--muted);"> ({{ m.rhythmus_sheet }}, Sp.{{ m.rhythmus_col }})</span>
+          {% else %}
+            {{ m.standard }}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p style="font-size:12px;color:var(--muted);margin-top:8px;">Mitarbeiter können aktuell nur direkt in der Datenbank bearbeitet werden.</p>
+{% endblock %}

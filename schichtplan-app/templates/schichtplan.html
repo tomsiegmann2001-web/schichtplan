@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block extra_style %}
+<style>
+  .kw-nav { display:flex; align-items:center; gap:12px; }
+  .kw-title { font-size:22px; font-weight:800; }
+  .kw-date  { font-size:13px; color:var(--muted); }
+  .nav-arrow { background:white; border:1px solid var(--border); border-radius:7px; padding:6px 12px; text-decoration:none; color:var(--text); font-size:18px; font-weight:bold; line-height:1; }
+  .nav-arrow:hover { background:var(--bg); }
+
+  /* DEPT TABLE */
+  .dept-block { margin-bottom:18px; border-radius:10px; overflow:hidden; border:1px solid var(--border); }
+  .dept-header { padding:9px 14px; color:white; font-weight:700; font-size:13px; letter-spacing:.3px; }
+  table.plan { width:100%; border-collapse:collapse; background:white; }
+  table.plan th { background:#EBF3FB; font-size:11px; font-weight:700; padding:6px 8px; text-align:center; color:#2D3748; border-bottom:1px solid var(--border); }
+  table.plan th:first-child { text-align:left; padding-left:12px; }
+  table.plan th.th-time { text-align:left; }
+  table.plan td { padding:5px 8px; border-bottom:1px solid #F0F0F0; font-size:12px; vertical-align:middle; }
+  table.plan td:first-child { font-weight:600; padding-left:12px; min-width:170px; }
+  table.plan tr:last-child td { border-bottom:none; }
+  table.plan tr:hover td { background:#FAFAFA; }
+
+  /* EDITABLE CELLS */
+  .cell-edit { text-align:center; min-width:70px; }
+  .cell-badge { display:inline-block; padding:2px 7px; border-radius:12px; font-size:11px; font-weight:600; cursor:pointer; transition:background .1s; }
+  .cell-badge.present { background:#C6F6D5; color:#22543D; }
+  .cell-badge.absent  { background:#FED7D7; color:#9B2C2C; }
+  .cell-badge:hover   { opacity:.8; }
+
+  .schichtzeit-cell { font-size:11px; color:#4A5568; cursor:pointer; }
+  .schichtzeit-cell:hover { color:var(--primary); }
+
+  /* BOTTOM SECTION */
+  .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+  .beson-table { width:100%; border-collapse:collapse; }
+  .beson-table td { padding:5px 8px; font-size:12px; border-bottom:1px solid #F0F0F0; }
+  .beson-table tr:last-child td { border:none; }
+
+  /* MODAL */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:100; align-items:center; justify-content:center; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:white; border-radius:12px; padding:24px; min-width:300px; max-width:420px; width:90%; }
+  .modal h3 { margin-bottom:16px; font-size:16px; }
+  .modal-btns { display:flex; gap:8px; margin-top:16px; justify-content:flex-end; }
+
+  @media print {
+    nav, .kw-nav-card, .no-print { display:none !important; }
+    .dept-block { break-inside:avoid; }
+    body { background:white; }
+    .container { padding:0; max-width:100%; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- KW Navigation -->
+<div class="card kw-nav-card" style="padding:14px 20px;">
+  <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+    <div class="kw-nav">
+      <a class="nav-arrow" href="{{ url_for('schichtplan', year=prev_year, kw=prev_kw) }}">‹</a>
+      <div>
+        <div class="kw-title">KW {{ kw }} / {{ year }}</div>
+        <div class="kw-date">{{ monday.strftime('%d.%m.%Y') }} – {{ friday.strftime('%d.%m.%Y') }}</div>
+      </div>
+      <a class="nav-arrow" href="{{ url_for('schichtplan', year=next_year, kw=next_kw) }}">›</a>
+    </div>
+    <div style="flex:1"></div>
+    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
+      {% if not generated %}
+      <form method="POST" action="{{ url_for('kw_erstellen', year=year, kw=kw) }}">
+        <button type="submit" class="btn btn-success">⚡ KW automatisch erstellen</button>
+      </form>
+      {% else %}
+      <span style="font-size:12px;color:#38A169;align-self:center;">✓ Gespeichert</span>
+      <form method="POST" action="{{ url_for('kw_erstellen', year=year, kw=kw) }}">
+        <button type="submit" class="btn btn-ghost">↻ Neu generieren</button>
+      </form>
+      {% endif %}
+      <button class="btn btn-ghost" onclick="window.print()">🖨 Drucken</button>
+    </div>
+  </div>
+</div>
+
+{% if not generated %}
+<div style="background:#EBF8FF;border:1px solid #90CDF4;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#2C5282;">
+  Diese KW wurde noch nicht erstellt. Klick auf <strong>⚡ KW automatisch erstellen</strong> um den Schichtplan zu generieren.
+</div>
+{% endif %}
+
+<!-- Dept Sections -->
+{% for dept in dept_order %}
+{% set emps = grouped[dept] %}
+{% if emps %}
+<div class="dept-block">
+  <div class="dept-header" style="background:{{ dept_colors[dept] }};">{{ dept }}</div>
+  <table class="plan">
+    <thead>
+      <tr>
+        <th>Mitarbeiter</th>
+        <th class="th-time">Standardzeit</th>
+        {% for dl in day_labels %}<th>{{ dl }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for emp in emps %}
+      <tr>
+        <td>{{ emp.mitarbeiter }}</td>
+        <td class="schichtzeit-cell" onclick="editCell('{{ emp.mitarbeiter }}','schichtzeit','{{ emp.schichtzeit }}')">
+          {{ emp.schichtzeit or '–' }}
+        </td>
+        {% for day in days %}
+        {% set val = emp[day] %}
+        <td class="cell-edit">
+          <span class="cell-badge {{ 'present' if val == 'v' else 'absent' }}"
+                onclick="editCell('{{ emp.mitarbeiter }}','{{ day }}','{{ val }}')">
+            {% if val == 'v' %}✓{% else %}{{ val }}{% endif %}
+          </span>
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endfor %}
+
+<!-- Bottom: Besonderheiten + Anwesenheit -->
+<div class="bottom-grid">
+  <div class="card" style="padding:14px;">
+    <div style="font-weight:700;font-size:13px;margin-bottom:10px;background:#FFC000;padding:6px 10px;border-radius:6px;color:#1A202C;">Besonderheiten / Abwesenheiten</div>
+    {% if abwesenheiten %}
+    <table class="beson-table">
+      {% for a in abwesenheiten %}
+      <tr>
+        <td style="font-weight:600;">{{ a.mitarbeiter }}</td>
+        <td>{{ a.von }} – {{ a.bis }}</td>
+        <td><span style="background:#FED7D7;color:#9B2C2C;padding:2px 7px;border-radius:10px;font-size:11px;">{{ a.grund }}</span></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <span style="color:var(--muted);font-size:12px;">Keine Abwesenheiten diese Woche</span>
+    {% endif %}
+    <div class="no-print" style="margin-top:10px;">
+      <a href="{{ url_for('abwesenheiten') }}" class="btn btn-ghost" style="font-size:11px;">+ Abwesenheit eintragen</a>
+    </div>
+  </div>
+
+  <div class="card" style="padding:14px;">
+    <div style="font-weight:700;font-size:13px;margin-bottom:10px;">Anwesenheit</div>
+    {% set all_emps = grouped.values()|map('list')|sum(start=[]) %}
+    <div style="columns:2;gap:8px;">
+    {% for emp in all_emps %}
+    {% set abw_count = [emp.montag, emp.dienstag, emp.mittwoch, emp.donnerstag, emp.freitag]|select('ne','v')|list|length %}
+    <div style="font-size:12px;padding:2px 0;display:flex;align-items:center;gap:6px;break-inside:avoid;">
+      {% if abw_count == 5 %}
+        <span style="color:#E53E3E;font-weight:600;">✗</span>
+      {% elif abw_count > 0 %}
+        <span style="color:#ED7D31;font-weight:600;">~</span>
+      {% else %}
+        <span style="color:#38A169;font-weight:600;">✓</span>
+      {% endif %}
+      {{ emp.mitarbeiter.split(' ')[0] }}
+    </div>
+    {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">Zelle bearbeiten</h3>
+    <div class="form-group">
+      <label>Wert</label>
+      <input type="text" id="modal-input" />
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;" id="modal-quick">
+        <button class="btn btn-ghost" onclick="setQuick('v')" style="font-size:11px;">✓ Anwesend</button>
+        <button class="btn btn-ghost" onclick="setQuick('Urlaub')" style="font-size:11px;">Urlaub</button>
+        <button class="btn btn-ghost" onclick="setQuick('Krank')" style="font-size:11px;">Krank</button>
+        <button class="btn btn-ghost" onclick="setQuick('Schule')" style="font-size:11px;">Schule</button>
+        <button class="btn btn-ghost" onclick="setQuick('Abwesend')" style="font-size:11px;">Abwesend</button>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
+      <button class="btn btn-primary" onclick="saveCell()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let _emp = '', _field = '';
+function editCell(emp, field, val) {
+  _emp = emp; _field = field;
+  document.getElementById('modal-title').textContent = emp + ' – ' + field;
+  document.getElementById('modal-input').value = val === 'v' ? 'v' : val;
+  document.getElementById('modal').classList.add('open');
+  setTimeout(() => document.getElementById('modal-input').focus(), 50);
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function setQuick(v) { document.getElementById('modal-input').value = v; }
+async function saveCell() {
+  const val = document.getElementById('modal-input').value.trim();
+  await fetch('{{ url_for("zelle_speichern", year=year, kw=kw) }}', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({mitarbeiter:_emp, field:_field, value:val})
+  });
+  closeModal();
+  location.reload();
+}
+document.getElementById('modal').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); if(e.key==='Enter' && document.getElementById('modal').classList.contains('open')) saveCell(); });
+</script>
+{% endblock %}

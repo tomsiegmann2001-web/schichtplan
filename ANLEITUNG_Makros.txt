@@ -1,0 +1,132 @@
+╔══════════════════════════════════════════════════════════════════════╗
+║           SCHICHTPLAN AUTOMATISIERUNG – ANLEITUNG                  ║
+╚══════════════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SCHRITT 1: Makros in Excel einrichten (einmalig)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Öffne "Schichtplan_Automatisiert.xlsx" in Excel
+2. Speichere die Datei als Makro-fähige Datei:
+   Datei → Speichern unter → Dateityp: "Excel-Arbeitsmappe mit Makros (*.xlsm)"
+   Name: "Schichtplan_Automatisiert.xlsm"
+
+3. Öffne den VBA-Editor:
+   Tastenkürzel: ALT + F11
+
+4. Füge ein neues Modul ein:
+   Im VBA-Editor: Einfügen → Modul
+
+5. Öffne die Datei "Schichtplan_Makro.bas" in einem Texteditor (z.B. Notepad)
+   Kopiere den GESAMTEN Inhalt (Strg+A, dann Strg+C)
+
+6. Klicke in das leere Modul im VBA-Editor
+   Füge den Code ein (Strg+V)
+
+7. Speichern: Strg+S im VBA-Editor
+   Schließe den VBA-Editor (ALT+F4 oder rotes X)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SCHRITT 2: Makros ausführen
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Makros öffnen: ALT + F8 (oder: Entwicklertools → Makros)
+
+┌─────────────────────────────────────────────────────┐
+│  MAKRO 1: KW_Erstellen                              │
+│  → Neue Kalenderwoche automatisch anlegen           │
+│                                                     │
+│  Was passiert automatisch:                          │
+│  ✓ Neues Sheet "KW##" aus VORLAGE kopiert           │
+│  ✓ Jahr, KW-Nummer und Datum (Mo-Fr) eingetragen    │
+│  ✓ Schichtzeiten aus Rhythmus-Sheets geladen        │
+│  ✓ Abwesenheiten aus Abwesenheiten-Sheet erkannt    │
+│  ✓ Abwesenheitsgründe automatisch eingetragen       │
+│  ✓ Anwesenheitsliste unten automatisch befüllt      │
+│  ✓ Besonderheiten-Abschnitt mit Abwesenheiten       │
+└─────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────┐
+│  MAKRO 2: Abwesenheiten_Update                      │
+│  → Abwesenheiten in bestehenden KW-Sheets           │
+│    nachträglich aktualisieren                       │
+│                                                     │
+│  Wann nutzen: Wenn nach dem Erstellen des KW-Sheets │
+│  eine neue Abwesenheit eingetragen wurde.           │
+└─────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────┐
+│  MAKRO 3: Abwesenheit_Eintragen                     │
+│  → Schnelles Eintragen einer Abwesenheit            │
+│    ohne das Abwesenheiten-Sheet manuell zu öffnen   │
+│                                                     │
+│  Mitarbeiter auswählen → Von/Bis Datum → Grund      │
+│  → Automatisch im Abwesenheiten-Sheet gespeichert   │
+└─────────────────────────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TYPISCHER WOCHENABLAUF
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Abwesenheiten eintragen (wenn bekannt):
+   ALT+F8 → "Abwesenheit_Eintragen"
+   ODER direkt im "Abwesenheiten"-Sheet
+
+2. Neuen Schichtplan erstellen:
+   ALT+F8 → "KW_Erstellen" → KW-Nummer eingeben → OK
+   (dauert ~5-10 Sekunden)
+
+3. Manuelle Anpassungen prüfen:
+   • Abteilungs-Umbesetzungen (wer wo einspringt)
+   • Besondere Hinweise in den Tages-Zellen
+   • Besonderheiten-Abschnitt ergänzen
+
+4. Wenn nachträglich neue Abwesenheit kommt:
+   → Erst in Abwesenheiten eintragen
+   → Dann ALT+F8 → "Abwesenheiten_Update"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+WICHTIGE SHEETS – KURZER ÜBERBLICK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+VORLAGE       → Template für neue KW-Sheets (nicht manuell bearbeiten)
+
+Tabelle1      → Mitarbeiter-Stammdaten
+                (Name, Bereich, Schichtzeit, Rhythmus-Quelle)
+                → Hier Änderungen bei neuen/ausscheidenden Mitarbeitern
+
+Abwesenheiten → Alle Abwesenheiten mit Von/Bis und Grund
+                → Das Makro liest hieraus automatisch
+
+Rhytmus *     → Rotationspläne pro Abteilung (Früh/Spät/Nacht/7/8 etc.)
+                → Nur ändern wenn sich das Rotationsschema ändert
+
+Schichtzeiten → Übersetzung der Rhythmus-Codes in Uhrzeiten
+                (z.B. "Früh" → "06:00-14:00" für Zwischenlager)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+HÄUFIGE FRAGEN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+F: Das Makro findet einen Mitarbeiter nicht?
+A: Prüfe ob der Name EXAKT so in Tabelle1 (Spalte A) steht wie
+   im VORLAGE-Sheet. Tipp- und Leerzeichen-Unterschiede beachten.
+
+F: Die Schichtzeit ist falsch / "?"?
+A: Prüfe Tabelle1 (Spalte C = Standard, D = Rhythmus-Sheet, E = Spalte).
+   Prüfe ob der Rhythmus-Code in Schichtzeiten eingetragen ist.
+
+F: Kann ich Mitarbeiter hinzufügen?
+A: Ja:
+   1. In Tabelle1 neue Zeile eintragen (Name, Bereich, Standard, ...)
+   2. Im VORLAGE-Sheet in der richtigen Abteilung eine Zeile einfügen
+      (gleiche Formatierung wie bestehende Mitarbeiter-Zeilen)
+   3. Wenn Rhythmus: Spalte im entsprechenden Rhytmus-Sheet ergänzen
+
+F: Makros werden blockiert?
+A: Excel-Einstellung:
+   Datei → Optionen → Trust Center → Trust Center-Einstellungen
+   → Makroeinstellungen → "Alle Makros mit Benachrichtigung deaktivieren"
+   → Beim Öffnen der Datei auf "Inhalt aktivieren" klicken
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

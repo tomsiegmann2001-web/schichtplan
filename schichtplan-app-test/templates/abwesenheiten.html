@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block extra_style %}
+<style>
+  .abw-table { width:100%; border-collapse:collapse; }
+  .abw-table th { background:#EBF3FB; font-size:11px; font-weight:700; padding:8px 12px; text-align:left; border-bottom:2px solid var(--border); }
+  .abw-table td { padding:8px 12px; border-bottom:1px solid var(--border); font-size:13px; }
+  .abw-table tr:last-child td { border:none; }
+  .abw-table tr:hover td { background:#FAFAFA; }
+  .grund-badge { padding:3px 9px; border-radius:12px; font-size:11px; font-weight:600; }
+  .grund-Urlaub   { background:#BEE3F8; color:#2C5282; }
+  .grund-Krank    { background:#FED7D7; color:#9B2C2C; }
+  .grund-Schule   { background:#FEFCBF; color:#744210; }
+  .grund-Abwesend { background:#E9D8FD; color:#553C9A; }
+  .grund-default  { background:#EDF2F7; color:#4A5568; }
+  .add-form { display:grid; grid-template-columns:2fr 1fr 1fr 1fr auto; gap:10px; align-items:end; }
+  @media(max-width:700px) { .add-form { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Abwesenheiten</div>
+</div>
+
+<div class="card">
+  <div style="font-weight:700;margin-bottom:14px;font-size:14px;">Neue Abwesenheit eintragen</div>
+  <form method="POST" action="{{ url_for('abwesenheit_neu') }}">
+    <div class="add-form">
+      <div class="form-group" style="margin:0">
+        <label>Mitarbeiter</label>
+        <select name="mitarbeiter" required id="ma-select">
+          <option value="">– wählen –</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>Von</label>
+        <input type="date" name="von" required>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>Bis</label>
+        <input type="date" name="bis" required>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>Grund</label>
+        <select name="grund" required>
+          <option>Urlaub</option>
+          <option>Krank</option>
+          <option>Schule</option>
+          <option>Abwesend</option>
+          <option>Projekt</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-success" style="height:36px;">Eintragen</button>
+    </div>
+  </form>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <table class="abw-table">
+    <thead>
+      <tr><th>Mitarbeiter</th><th>Von</th><th>Bis</th><th>Grund</th><th>Tage</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for a in abwesenheiten %}
+      {% set von = a.von|string %}
+      {% set bis = a.bis|string %}
+      <tr>
+        <td style="font-weight:600;">{{ a.mitarbeiter }}</td>
+        <td>{{ von }}</td>
+        <td>{{ bis }}</td>
+        <td><span class="grund-badge grund-{{ a.grund if a.grund in ['Urlaub','Krank','Schule','Abwesend'] else 'default' }}">{{ a.grund }}</span></td>
+        <td style="color:var(--muted);">–</td>
+        <td>
+          <form method="POST" action="{{ url_for('abwesenheit_loeschen', id=a.id) }}" onsubmit="return confirm('Löschen?')">
+            <button type="submit" class="btn btn-danger" style="padding:3px 8px;font-size:11px;">✕</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">Keine Einträge</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<script>
+fetch('/api/mitarbeiter').then(r=>r.json()).then(names=>{
+  const sel=document.getElementById('ma-select');
+  names.forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n; sel.appendChild(o); });
+});
+</script>
+{% endblock %}
